@@ -6,6 +6,7 @@ import "./ReviewFeed.css";
 const GridReviewCard = React.memo(function GridReviewCard({ item, isFavorite, onToggleFavorite }) {
     console.log("Rendered grid card:", item.review_id);
 
+    const isVerified = String(item.verified_purchase).toLowerCase() === "true";
 
     return (
         <article key={item.review_id} className="single-review-card">
@@ -29,11 +30,11 @@ const GridReviewCard = React.memo(function GridReviewCard({ item, isFavorite, on
             <p className="review-body">{item.review_text}</p>
 
             <div className="card-footer-meta">
-                <span>
-                    {String(item.verified_purchase).toLowerCase() === "true" && (
-                        <span className="verified-tag">✓ Verified</span>
-                    )}
-                </span>
+                {isVerified ? (
+                    <span className="verified-tag">✓ Verified</span>
+                ) : (
+                    <span className="unverified-tag">✕ Not Verified</span>
+                )}
                 <span className="variant-chip">{item.variant_format}</span>
             </div>
         </article>

@@ -126,6 +126,17 @@
     white-space: nowrap;
 }
 
+.unverified-tag {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #781304;
+    background-color: #fdf5ec;
+    border: 1px solid #f3a7a7;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
 /* Card Headline & Body */
 .review-headline {
     margin: 0 0 0.5rem;
