@@ -1,15 +1,20 @@
-import React, { useEffect, useState, useMemo, useContext } from "react";
+import React, { useEffect, useState, useMemo, useContext, useCallback } from "react";
 import "./ReviewFeed.css";
 import { FilterContext } from './../../context/FilterContext';
 import filterReviews from "../../utils/filterReviews";
+import GridReviewCard from "./GridReviewCard";
+import { Star } from "lucide-react";
+
 
 export default function ReviewFeed({ rows = [] }) {
     const [viewMode, setViewMode] = useState("grid");
     const { activeFilter, setActiveFilter } = useContext(FilterContext);
+    const [favoriteIds, setFavoriteIds] = useState([]);
+
 
     const filteredRows = useMemo(
-        () => filterReviews(rows, activeFilter),
-        [rows, activeFilter]
+        () => filterReviews(rows, activeFilter, favoriteIds),
+        [rows, activeFilter, favoriteIds]
     );
 
     if (!rows.length)
@@ -20,6 +25,18 @@ export default function ReviewFeed({ rows = [] }) {
 
     const filteredCriticalRows = rows.filter(item => Number(item.star_rating) < 3);
     const filteredVerified = rows.filter(item => String(item.verified_purchase).toLowerCase() === 'true');
+
+    const handleToggleFavorite = useCallback((reviewId) => {
+        setFavoriteIds((prev) => {
+            const isFavorite = prev.includes(reviewId);
+
+            if (isFavorite) {
+                return prev.filter((id) => id !== reviewId);
+            }
+
+            return [...prev, reviewId];
+        })
+    })
 
 
     return (
@@ -37,6 +54,9 @@ export default function ReviewFeed({ rows = [] }) {
                     <button type="button" className={`filter-pill ${activeFilter === "verified" ? "active" : ""}`} onClick={() => setActiveFilter("verified")}>
                         Verified Purchase <span className="pill-count">{filteredVerified.length}</span>
                     </button>
+                    <button type="button" className={`filter-pill ${activeFilter === "favorites" ? "active" : ""}`} onClick={() => setActiveFilter("favorites")}>
+                        ★ Favorites <span className="pill-count">{favoriteIds.length}</span>
+                    </button>
                 </div>
                 <div className="view-toggle">
                     <button type="button" className={`toggle-btn ${viewMode === "grid" ? "active" : ""}`}
@@ -50,27 +70,19 @@ export default function ReviewFeed({ rows = [] }) {
             </div>
 
 
-            {viewMode === "grid" ? (
+            {filteredRows.length === 0 ? (
+                <div className="empty-filter-state">
+                    No favorite reviews yet. Click the star icon on any review to save it here.
+                </div>
+            ) : viewMode === "grid" ? (
                 <div className="reviews-grid">
                     {filteredRows.map((item) => (
-                        <article key={item.review_id} className="single-review-card">
-                            <div className="card-top-meta">
-                                <span className="star-badge">{"★".repeat(Math.round(Number(item.star_rating)))}</span>
-                                {String(item.verified_purchase).toLowerCase() === "true" && (
-                                    <span className="verified-tag">✓ Verified</span>
-                                )}
-                            </div>
-
-                            <h3 className="review-headline">{item.title}</h3>
-                            <p className="review-body">{item.review_text}</p>
-
-                            <div className="card-footer-meta">
-                                <span>
-                                    • {item.country}
-                                </span>
-                                <span className="variant-chip">{item.variant_format}</span>
-                            </div>
-                        </article>
+                        <GridReviewCard
+                            key={item.review_id}
+                            item={item}
+                            isFavorite={favoriteIds.includes(item.review_id)}
+                            onToggleFavorite={handleToggleFavorite}
+                        />
                     ))}
                 </div>
             ) : (
@@ -78,6 +90,7 @@ export default function ReviewFeed({ rows = [] }) {
                     <table className="reviews-table">
                         <thead>
                             <tr>
+                                <th>Fav</th>
                                 <th>Rating</th>
                                 <th>Title & Review</th>
                                 <th>Variant</th>
@@ -86,22 +99,39 @@ export default function ReviewFeed({ rows = [] }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredRows.map((item) => (
-                                <tr key={item.review_id}>
-                                    <td className="star-cell">{item.star_rating} ★</td>
-                                    <td>
-                                        <div className="table-title">{item.title}</div>
-                                        <div className="table-text">{item.review_text}</div>
-                                    </td>
-                                    <td>
-                                        <span className="variant-chip">{item.variant_format}</span>
-                                    </td>
-                                    <td className="date-cell">{item.review_date}</td>
-                                    <td>
-                                        {String(item.verified_purchase).toLowerCase() === "true" ? "✓ Yes" : "No"}
-                                    </td>
-                                </tr>
-                            ))}
+                            {filteredRows.map((item) => {
+                                const isFav = favoriteIds.includes(item.review_id);
+                                console.log(isFav);
+                                const isVerified = String(item.verified_purchase).toLowerCase() === "true";
+
+                                return (
+                                    <tr key={item.review_id}>
+                                        <td>
+                                            <button type="button"
+                                                className={`fav-icon-btn ${isFav ? "is-fav" : ""}`}
+                                                onClick={() => handleToggleFavorite(item.review_id)}>
+                                                <Star size={16} fill={isFav ? "#facc15" : "none"} color={isFav ? "#eab308" : "#18181b"} />
+                                            </button>
+                                        </td>
+                                        <td className="star-cell">{item.star_rating} ★</td>
+                                        <td>
+                                            <div className="table-title">{item.title}</div>
+                                            <div className="table-text">{item.review_text}</div>
+                                        </td>
+                                        <td>
+                                            <span className="variant-chip">{item.variant_format}</span>
+                                        </td>
+                                        <td className="date-cell">{item.review_date}</td>
+                                        <td>
+                                            {isVerified ? (
+                                                <span className="verified-tag">✓ Verified</span>
+                                            ) : (
+                                                <span className="unverified-tag">✕ Not Verified</span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
